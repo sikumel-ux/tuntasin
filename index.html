@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TUNTAS</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#f1f8f7;color:#1e293b;-webkit-tap-highlight-color:transparent}
+.in{width:100%;background:#fff;border:1px solid #e2e8f0;padding:13px 15px;border-radius:1rem;font-size:13px;font-weight:600}
+.in:focus{outline:none;border-color:#0d9488;box-shadow:0 0 0 4px rgba(13,148,136,.12)}
+.card{background:#fff;border-radius:1.5rem;box-shadow:0 6px 18px rgba(15,118,110,.13);padding:16px}
+.btn{width:100%;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:14px;border-radius:1rem;box-shadow:0 6px 14px rgba(15,118,110,.25)}
+.btn:disabled{opacity:.6}
+.lbl{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px;display:block}
+.chip{border:1.5px solid #e2e8f0;background:#fff;border-radius:.9rem;padding:10px 0;width:calc(25% - 6px);font-size:12px;font-weight:700}
+.chip.late{border-color:#fca5a5;background:#fef2f2}.chip.on{background:#0d9488;color:#fff;border-color:#0d9488}
+.nav.on{color:#0f766e;font-weight:800}
+@media print{body *{visibility:hidden}#kw,#kw *{visibility:visible}#kw{position:absolute;left:0;top:0;width:100%}}
+</style>
+</head>
+<body class="pb-24">
+<div id="app"></div><div id="modal"></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp '+Math.round(+n||0).toLocaleString('id-ID');
+const BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fd=s=>{if(!s)return'-';const[y,m,d]=s.split('-');return+d+' '+BL[m-1].slice(0,3)+' '+y};
+const plabel=k=>k.length===7?BL[+k.slice(5)-1]+' '+k.slice(0,4):fd(k);
+let S=null,D=null,tab='home',pid=null,sel=new Set(),kj='masuk';
+try{S=JSON.parse(localStorage.getItem('tuntas')||'null')}catch(e){}
+
+function api(a,p){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok)
+  .withFailureHandler(e=>no(new Error(String(e.message).replace(/^Error:\s*/,''))))
+  .api(Object.assign({a,u:S&&S.u,p:S&&S.p},p||{})))}
+function toast(t){$('#toast').innerHTML=`<div class="fixed left-1/2 -translate-x-1/2 bottom-24 bg-slate-800 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-lg z-[99]">${esc(t)}</div>`;setTimeout(()=>$('#toast').innerHTML='',2800)}
+function modal(h){$('#modal').innerHTML=`<div class="fixed inset-0 bg-slate-900/50 z-50 flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeM()"><div class="bg-white w-full max-w-md max-h-[92vh] overflow-auto rounded-t-[2rem] sm:rounded-[2rem] p-5">${h}</div></div>`}
+function closeM(){$('#modal').innerHTML=''}
+function busy(b,on){if(!b)return;b.disabled=on;b.dataset.t=b.dataset.t||b.textContent;b.textContent=on?'Memproses…':b.dataset.t}
+async function load(){D=await api('boot')}
+
+/* LOGIN */
+function loginView(){
+  $('#app').innerHTML=`<div class="min-h-screen grid place-items-center p-5 bg-gradient-to-br from-teal-700 to-teal-400"><div class="card w-full max-w-sm !p-7">
+  <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-teal-700 to-teal-400 text-white grid place-items-center text-2xl shadow-lg"><i class="fa-solid fa-recycle"></i></div>
+  <h1 class="text-center font-extrabold text-xl mt-3">TUNTAS</h1><p class="text-center text-xs text-slate-400 font-bold mb-3">Kas & Iuran Sampah RT</p>
+  <label class="lbl">No. WA / ID / admin</label><input id="u" class="in" autocapitalize="off">
+  <label class="lbl">Password</label><input id="p" type="password" class="in" onkeydown="if(event.key==='Enter')doLogin()">
+  <button id="lb" class="btn mt-4" onclick="doLogin()">Masuk</button></div></div>`}
+async function doLogin(){
+  const b=$('#lb');S={u:$('#u').value.trim(),p:$('#p').value};if(!S.u||!S.p){S=null;return toast('Isi data login')}
+  busy(b,true);
+  try{await load();try{localStorage.setItem('tuntas',JSON.stringify(S))}catch(e){}tab='home';render()}
+  catch(e){S=null;toast(e.message);busy(b,false)}
+}
+function logout(){S=null;D=null;try{localStorage.removeItem('tuntas')}catch(e){}closeM();loginView()}
+
+/* LOGIKA PERIODE: bulan yang sudah lunas & sebelumnya TIDAK ditampilkan */
+function bulanList(w){const t=new Date(),end=t.getFullYear()*12+t.getMonth()+6;let[y,m]=String(w.Mulai).slice(0,7).split('-').map(Number);const o=[];
+  for(let i=y*12+m-1;i<=end;i++)o.push(Math.floor(i/12)+'-'+pad(i%12+1));return o}
+function status(w){
+  const mine=D.iuran.filter(x=>String(x.WargaID)===String(w.ID));
+  if(w.Tipe==='Pon'){const l=mine.map(x=>String(x.Periode)).sort().pop();return{last:l?'Bakar terakhir '+fd(l):null,open:[],tung:0}}
+  const paid=new Set(mine.map(x=>String(x.Periode))),all=bulanList(w);let li=-1;all.forEach((k,i)=>{if(paid.has(k))li=i});
+  const open=all.filter((k,i)=>i>li&&!paid.has(k)),cur=today().slice(0,7);
+  return{last:li>=0?'Lunas s.d. '+plabel(all[li]):null,open,tung:open.filter(k=>k<=cur).length}
+}
+function kwList(rows){const m={};rows.forEach(r=>{const o=m[r.NoKuitansi]=m[r.NoKuitansi]||{no:r.NoKuitansi,tgl:r.Tanggal,nama:r.Nama,tipe:r.Tipe,id:r.WargaID,metode:r.Metode,total:0,per:[]};o.total+=+r.Nominal;o.per.push(String(r.Periode))});
+  return Object.values(m).map(o=>(o.per.sort(),o)).sort((a,b)=>b.no.localeCompare(a.no))}
+function showKw(no){
+  const r=kwList(D.iuran).find(x=>x.no===no);if(!r)return;
+  const wa='https://wa.me/?text='+encodeURIComponent(`Kuitansi ${r.no}\n${D.set.nama_rt}\n${r.nama}\n${r.per.map(plabel).join(', ')}\n${rp(r.total)} - LUNAS`);
+  modal(`<div id="kw" class="border-2 border-dashed border-teal-500 rounded-2xl p-4"><p class="text-center font-extrabold text-teal-700">TUNTAS ${esc(D.set.nama_rt)}</p><h3 class="text-center font-black tracking-widest">KUITANSI</h3>
+  <p class="text-center text-xs text-slate-400 mb-3">${esc(r.no)}</p>
+  ${[['Tanggal',fd(r.tgl)],['Dari',r.nama+' ('+r.tipe+')'],[r.tipe==='Pon'?'Tgl bakar sampah':'Iuran bulan',r.per.map(plabel).join(', ')],['Metode',r.metode]].map(x=>`<div class="flex justify-between gap-3 py-2 border-b border-slate-100 text-sm"><span class="text-slate-400">${x[0]}</span><b class="text-right">${esc(x[1])}</b></div>`).join('')}
+  <div class="mt-3 text-center text-white rounded-2xl p-3 bg-gradient-to-br from-teal-700 to-teal-400"><small>Jumlah</small><div class="text-2xl font-black">${rp(r.total)}</div></div>
+  <p class="text-center mt-3"><span class="inline-block border-4 border-emerald-600 text-emerald-600 font-black px-3 rounded-lg -rotate-6 tracking-widest">LUNAS</span></p></div>
+  <div class="flex gap-2 mt-3"><button class="btn !py-3" onclick="print()">Cetak / PDF</button><a class="btn !py-3 text-center" target="_blank" href="${wa}">Kirim WA</a></div>
+  <button class="w-full mt-2 text-xs font-bold text-slate-400 py-2" onclick="closeM()">Tutup</button>`)}
+
+/* RENDER */
+function render(){
+  if(!S||!D)return loginView();
+  const adm=D.role==='admin',y=scrollY;
+  const nav=adm?[['home','fa-house','Home'],['bayar','fa-money-bill-wave','Bayar'],['kas','fa-book','Kas'],['warga','fa-users','Warga'],['akun','fa-user-gear','Akun']]
+              :[['home','fa-house','Home'],['riwayat','fa-receipt','Riwayat'],['akun','fa-user-gear','Profil']];
+  const v={home:vHome,bayar:()=>pid?vPay():vBayar(),kas:vKas,warga:vWarga,riwayat:vRiwayat,akun:vAkun}[tab]();
+  $('#app').innerHTML=`<header class="bg-white/90 sticky top-0 z-40 p-4 flex justify-between items-center shadow-sm"><div><h1 class="font-extrabold">TUNTAS</h1><p class="text-[10px] font-bold text-teal-600 uppercase">${adm?'Admin':'Portal Anggota'} · ${esc(D.set.nama_rt)}</p></div>
+  <button class="w-9 h-9 rounded-xl bg-slate-50" onclick="refresh()"><i class="fa-solid fa-rotate text-slate-500"></i></button></header>
+  <main class="max-w-md mx-auto p-4 space-y-4">${v}</main>
+  <nav class="fixed bottom-0 inset-x-0 bg-white shadow-[0_-6px_20px_rgba(15,118,110,.15)] flex p-2 z-40">${nav.map(n=>`<button class="nav flex-1 text-[10px] font-bold text-slate-400 ${tab===n[0]?'on':''}" onclick="go('${n[0]}')"><i class="fa-solid ${n[1]} text-lg block mb-0.5"></i>${n[2]}</button>`).join('')}</nav>`;
+  scrollTo(0,y)}
+function go(t){tab=t;pid=null;sel.clear();render();scrollTo(0,0)}
+async function refresh(){try{await load();render();toast('Data diperbarui')}catch(e){toast(e.message)}}
+
+function vHome(){
+  const ks=[...D.kas].sort((a,b)=>b.Tanggal.localeCompare(a.Tanggal)).slice(0,30);
+  let me='';
+  if(D.role!=='admin'){const st=status(D.me);me=`<div class="card"><p class="text-[10px] font-extrabold text-slate-400 uppercase">Status Anda</p><p class="font-extrabold text-lg">${esc(st.last||'Belum ada pembayaran')}</p>
+    ${D.me.Tipe==='Pon'?'<p class="text-xs text-slate-400">Anggota Pon: bayar saat bakar sampah saja</p>':`<p class="text-xs font-bold ${st.tung?'text-rose-600':'text-emerald-600'}">${st.tung?st.tung+' bulan menunggak':'Tidak ada tunggakan'}</p>`}</div>`}
+  return `<div class="card !bg-gradient-to-br from-teal-700 to-teal-400 text-white text-center"><p class="text-[10px] font-extrabold uppercase opacity-80">Saldo Buku Kas Umum ${esc(D.set.nama_rt)}</p><h2 class="text-3xl font-extrabold">${rp(D.saldo)}</h2></div>
+  <div class="grid grid-cols-2 gap-3"><div class="card text-center"><small class="font-bold text-emerald-600 uppercase text-[10px]">Masuk</small><p class="font-black">${rp(D.masuk)}</p></div><div class="card text-center"><small class="font-bold text-rose-600 uppercase text-[10px]">Keluar</small><p class="font-black">${rp(D.keluar)}</p></div></div>${me}
+  <h3 class="text-[10px] font-extrabold text-slate-400 uppercase px-1">Aliran Kas Transparansi RT</h3><div class="card !p-0 divide-y divide-slate-50">${ks.length?ks.map(k=>`<div class="p-4 flex justify-between"><div><b class="text-xs uppercase">${esc(k.Keterangan)}</b><p class="text-[10px] text-slate-400">${fd(k.Tanggal)}</p></div><b class="text-xs ${k.Jenis==='masuk'?'text-emerald-600':'text-rose-600'}">${k.Jenis==='masuk'?'+':'−'} ${rp(k.Nominal)}</b></div>`).join(''):'<p class="p-4 text-center text-xs text-slate-400">Belum ada catatan kas</p>'}</div>`}
+
+function vRiwayat(){const r=kwList(D.iuran);
+  return `<h3 class="text-[10px] font-extrabold text-slate-400 uppercase px-1">Riwayat Iuran Sampah</h3>`+(r.length?r.map(x=>`<div class="card" onclick="showKw('${x.no}')"><div class="flex justify-between"><div><b class="text-xs uppercase">${esc(x.per.map(plabel).join(', '))}</b><p class="text-[10px] text-slate-400">${fd(x.tgl)} · ${esc(x.no)}</p></div><b>${rp(x.total)}</b></div><p class="text-[10px] font-bold text-teal-600 uppercase mt-2"><i class="fa-solid fa-arrow-up-right-from-square"></i> Bukti Pembayaran</p></div>`).join(''):'<div class="card text-center text-xs text-slate-400 font-bold">BELUM ADA DATA SETORAN</div>')}
+
+/* ADMIN: BAYAR */
+function vBayar(){
+  const L=D.warga.filter(w=>w.Status!=='nonaktif');
+  return `<h3 class="text-[10px] font-extrabold text-slate-400 uppercase px-1">Pilih warga untuk input pembayaran</h3><div class="card !p-0 divide-y divide-slate-50">${L.length?L.map(w=>{const s=status(w);
+  return `<div class="p-4 flex justify-between items-center" onclick="openPay('${w.ID}')"><div><b class="text-sm">${esc(w.Nama)}</b><p class="text-[11px] text-slate-400">${esc(s.last||'Belum ada pembayaran')}</p></div>
+  <div class="text-right"><span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${w.Tipe==='Pon'?'bg-sky-100 text-sky-700':'bg-teal-100 text-teal-700'}">${esc(w.Tipe)}</span>${s.tung?`<br><span class="text-[10px] font-extrabold text-rose-600">${s.tung} tunggakan</span>`:''}</div></div>`}).join(''):'<p class="p-4 text-center text-xs text-slate-400">Belum ada warga. Tambah di tab Warga.</p>'}</div>`}
+function openPay(id){pid=id;sel.clear();render();scrollTo(0,0)}
+function vPay(){
+  const w=D.warga.find(x=>x.ID===pid),s=status(w),pon=w.Tipe==='Pon';let body;
+  if(pon){
+    const hist=D.iuran.filter(x=>String(x.WargaID)===w.ID).map(x=>String(x.Periode)).sort().reverse().slice(0,5);
+    body=`<div class="card"><p class="text-xs text-slate-500 mb-2">Anggota Pon hanya bayar saat bakar sampah. Tidak bakar = tidak bayar.</p>
+    <label class="lbl">Tanggal bakar sampah</label><input type="date" id="tb" class="in" value="${today()}" onchange="sel=new Set([this.value])">
+    ${hist.length?`<p class="text-[11px] text-slate-400 mt-2">Terakhir bakar: ${hist.map(fd).join(', ')}</p>`:''}</div>`;sel=new Set([today()]);
+  }else{
+    const by={};s.open.forEach(k=>(by[k.slice(0,4)]=by[k.slice(0,4)]||[]).push(k));const cur=today().slice(0,7);
+    body=`<div class="card"><p class="text-xs text-slate-500 mb-1">Bulan yang sudah lunas tidak ditampilkan. Merah = sudah jatuh tempo.</p>`+Object.keys(by).map(y=>`<p class="font-extrabold text-teal-700 mt-3 mb-1">${y}</p><div class="flex flex-wrap gap-2">${by[y].map(k=>`<button class="chip ${k<=cur?'late':''}" onclick="tog('${k}',this)">${BL[+k.slice(5)-1].slice(0,3)}</button>`).join('')}</div>`).join('')+`</div>`;
+  }
+  return `<button class="text-xs font-extrabold text-teal-700" onclick="go('bayar')">← Kembali</button>
+  <div class="card"><b class="text-lg">${esc(w.Nama)}</b> <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">${esc(w.Tipe)}</span><p class="text-xs text-slate-400">${esc(s.last||'Belum ada pembayaran')}</p></div>${body}
+  <div class="card"><label class="lbl !mt-0">Nominal ${pon?'per bakar':'per bulan'} (Rp)</label><input type="number" id="nm" class="in" value="${pon?D.set.tarif_pon:w.Iuran}" oninput="tot()">
+  <label class="lbl">Metode</label><select id="mt" class="in"><option>Tunai</option><option>Transfer</option><option>QRIS</option></select>
+  <div class="flex justify-between mt-3 text-sm"><span class="text-slate-400">Total</span><b id="tt" class="text-teal-700 text-lg">${rp(pon?D.set.tarif_pon:0)}</b></div>
+  <button id="pb" class="btn mt-3" onclick="savePay()">Simpan & Buat Kuitansi</button></div>`}
+function tog(k,el){sel.has(k)?sel.delete(k):sel.add(k);el.classList.toggle('on');tot()}
+function tot(){$('#tt').textContent=rp(sel.size*+$('#nm').value)}
+async function savePay(){
+  const w=D.warga.find(x=>x.ID===pid);if(w.Tipe==='Pon'&&$('#tb'))sel=new Set([$('#tb').value]);
+  if(!sel.size||[...sel].includes(''))return toast('Pilih periode / tanggal dulu');
+  const b=$('#pb');busy(b,true);
+  try{const r=await api('iuran',{id:pid,per:[...sel].sort(),nominal:+$('#nm').value,metode:$('#mt').value});
+    await load();pid=null;sel.clear();render();scrollTo(0,0);showKw(r.no);toast('Pembayaran tersimpan')}
+  catch(e){toast(e.message);busy(b,false)}
+}
+
+/* ADMIN: KAS */
+function vKas(){return `<div class="card"><div class="flex gap-2 mb-1"><button id="k1" class="btn !py-2" onclick="setKj('masuk')">Masuk</button><button id="k2" class="btn !py-2 !bg-none !bg-slate-200 !text-slate-500 !shadow-none" onclick="setKj('keluar')">Keluar</button></div>
+  <label class="lbl">Tanggal</label><input type="date" id="kt" class="in" value="${today()}"><label class="lbl">Keterangan</label><input id="kk" class="in" placeholder="mis. Beli karung, donasi">
+  <label class="lbl">Nominal (Rp)</label><input type="number" id="kn" class="in"><button id="kb" class="btn mt-3" onclick="saveKas()">Simpan Kas</button></div>
+  <p class="text-xs text-center text-slate-400">Iuran warga otomatis masuk saldo. Catat di sini hanya kas di luar iuran.</p>`}
+function setKj(j){kj=j;const a=$('#k1'),b=$('#k2'),on='btn !py-2',off='btn !py-2 !bg-none !bg-slate-200 !text-slate-500 !shadow-none';a.className=j==='masuk'?on:off;b.className=j==='keluar'?on:off}
+async function saveKas(){const b=$('#kb');busy(b,true);
+  try{await api('kas',{jenis:kj,tgl:$('#kt').value,ket:$('#kk').value,nominal:+$('#kn').value});await load();render();toast('Kas tersimpan')}catch(e){toast(e.message);busy(b,false)}}
+
+/* ADMIN: WARGA */
+function vWarga(){return `<button class="btn" onclick="formWarga()">＋ Tambah Warga</button><div class="card !p-0 divide-y divide-slate-50">${D.warga.map(w=>`<div class="p-4 flex justify-between"><div><b class="text-sm">${esc(w.Nama)}</b><p class="text-[11px] text-slate-400">${esc(w.ID)} · WA ${esc(w.WA)} · Sandi ${esc(w.Password)}</p></div><span class="text-[10px] font-extrabold h-fit px-2 py-0.5 rounded-full ${w.Tipe==='Pon'?'bg-sky-100 text-sky-700':'bg-teal-100 text-teal-700'}">${esc(w.Tipe)}</span></div>`).join('')||'<p class="p-4 text-center text-xs text-slate-400">Belum ada warga</p>'}</div>`}
+function formWarga(){modal(`<h3 class="font-extrabold mb-1">Tambah Warga</h3><label class="lbl">Nama</label><input id="wn" class="in">
+  <label class="lbl">Tipe</label><select id="wt" class="in" onchange="$('#wi').style.display=this.value==='Pon'?'none':'block'"><option>Anggota Tetap</option><option>Pon</option></select>
+  <div id="wi"><label class="lbl">Iuran per bulan (Rp)</label><input type="number" id="wiu" class="in"><label class="lbl">Mulai iuran (bulan bergabung)</label><input type="date" id="wm" class="in" value="${today()}"></div>
+  <label class="lbl">No. WA (username login)</label><input id="ww" class="in" inputmode="tel"><label class="lbl">Password (kosong = acak)</label><input id="wp" class="in">
+  <button id="wb" class="btn mt-4" onclick="saveWarga()">Simpan</button><button class="w-full mt-2 text-xs font-bold text-slate-400 py-2" onclick="closeM()">Batal</button>`)}
+async function saveWarga(){const b=$('#wb');busy(b,true);
+  try{const r=await api('warga',{nama:$('#wn').value.trim(),tipe:$('#wt').value,iuran:+$('#wiu').value,mulai:$('#wm').value,wa:$('#ww').value.trim(),pw:$('#wp').value});
+    await load();render();modal(`<h3 class="font-extrabold">Warga ditambahkan ✅</h3><p class="text-sm mt-2">ID: <b>${esc(r.id)}</b><br>Password: <b>${esc(r.pw)}</b></p><p class="text-xs text-slate-400 mt-1">Login pakai No. WA (atau ID) dan password ini.</p><button class="btn mt-4" onclick="closeM()">OK</button>`)}
+  catch(e){toast(e.message);busy(b,false)}}
+
+/* AKUN / PROFIL */
+function vAkun(){const m=D.me,adm=D.role==='admin';
+  return (adm?`<div class="card"><label class="lbl !mt-0">Tarif Pon per bakar (Rp)</label><input type="number" id="tf" class="in" value="${D.set.tarif_pon}"><button class="btn mt-3" onclick="saveTarif()">Simpan Tarif</button></div>`
+  :`<div class="card text-center"><div class="w-20 h-20 mx-auto rounded-3xl bg-teal-50 text-teal-600 grid place-items-center text-3xl"><i class="fa-solid fa-user"></i></div><h3 class="font-extrabold uppercase mt-2">${esc(m.Nama)}</h3><p class="text-xs text-slate-400 font-mono">${esc(m.WA)} · ${esc(m.Tipe)}</p>
+  <p class="text-xs text-slate-500 mt-1">${m.Tipe==='Pon'?'Bayar saat bakar sampah':'Iuran '+rp(m.Iuran)+'/bulan · sejak '+fd(m.Mulai)}</p></div>`)
+  +`<div class="card"><label class="lbl !mt-0">Ubah Password</label><input type="password" id="np" class="in" placeholder="Sandi baru"><button class="btn mt-3" onclick="savePass()">Simpan Perubahan</button></div>
+  <button class="btn !bg-none !bg-rose-600" onclick="logout()">Keluar</button>`}
+async function saveTarif(){try{await api('tarif',{tarif:+$('#tf').value});await load();render();toast('Tarif tersimpan')}catch(e){toast(e.message)}}
+async function savePass(){const n=$('#np').value.trim();try{await api('pass',{baru:n});S.p=n;try{localStorage.setItem('tuntas',JSON.stringify(S))}catch(e){}$('#np').value='';toast('Password diubah')}catch(e){toast(e.message)}}
+
+(async()=>{if(!S)return loginView();try{await load();render()}catch(e){S=null;loginView()}})();
+</script>
+</body>
+</html>
