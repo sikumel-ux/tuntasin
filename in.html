@@ -181,7 +181,7 @@ function showKw(no){
   <p class="text-center text-[11px] text-slate-400 mt-4 tracking-widest">KUITANSI PEMBAYARAN</p><p class="text-center font-bold">${esc(r.no)}</p>
   <div class="mt-3 text-sm">${[['Tanggal bayar',fd(r.tgl)],['Diterima dari',r.nama],[r.tipe==='Pon'?'Tanggal bakar sampah':'Iuran bulan',r.per.map(plabel).join(', ')],['Metode',r.metode]].map(x=>`<div class="flex justify-between gap-4 py-2 border-b border-slate-100"><span class="text-slate-400">${x[0]}</span><b class="text-right font-semibold">${esc(x[1])}</b></div>`).join('')}</div>
   <div class="mt-4 rounded-2xl text-white text-center p-4 bg-gradient-to-br from-teal-700 to-teal-400"><small class="opacity-80">Total dibayar</small><div class="text-2xl font-extrabold">${rp(r.total)}</div></div>
-  <p class="text-center text-xs text-slate-500 mt-4 leading-relaxed"><i class="fa-solid fa-leaf text-teal-500 mr-1"></i>Terima kasih atas pembayaran dan kepedulian Anda menjaga kebersihan lingkungan kita.</p></div>
+  <p class="text-center text-xs text-slate-500 mt-4 leading-relaxed"><i class="fa-solid fa-leaf text-teal-500 mr-1"></i>Terima kasih atas pembayaran dan kepedulian Anda menjaga kebersihan lingkungan.</p></div>
   ${D.role==='admin'?`<div class="grid grid-cols-2 gap-2 mt-3"><button class="btn out" onclick="print()"><i class="fa-solid fa-print mr-1"></i> Cetak / PDF</button><a class="btn" target="_blank" href="${wa}"><i class="fa-brands fa-whatsapp mr-1"></i> Kirim WA</a></div>
   <button class="btn gray mt-2" onclick="closeM()">Tutup</button>`:`<button class="btn mt-3" onclick="closeM()">Tutup</button>`}`)}
 
@@ -209,7 +209,7 @@ async function refresh(){try{await load();render();toast('Data diperbarui')}catc
 /* ===== HOME ===== */
 function vHome(){
   const adm=D.role==='admin',ks=[...D.kas].sort((a,b)=>b.Tanggal.localeCompare(a.Tanggal)).slice(0,30);
-  const hero=`<div class="card hero fade"><p class="text-[11px] font-medium opacity-90"><i class="fa-solid fa-wallet mr-1"></i> Saldo Kas Umum ${esc(D.set.nama_rt)}</p><h2 class="text-[2rem] font-extrabold tracking-tight mt-1">${rp(D.saldo)}</h2>
+  const hero=`<div class="card hero fade"><p class="text-[11px] font-medium opacity-90"><i class="fa-solid fa-wallet mr-1"></i> Saldo ${esc(D.set.nama_rt)}</p><h2 class="text-[2rem] font-extrabold tracking-tight mt-1">${rp(D.saldo)}</h2>
   <div class="grid grid-cols-2 gap-2 mt-4"><div class="rounded-2xl bg-white/15 p-3"><p class="text-[10px] opacity-80"><i class="fa-solid fa-arrow-down mr-1"></i> Pemasukan</p><b class="text-sm">${rp(D.masuk)}</b></div>
   <div class="rounded-2xl bg-white/15 p-3"><p class="text-[10px] opacity-80"><i class="fa-solid fa-arrow-up mr-1"></i> Pengeluaran</p><b class="text-sm">${rp(D.keluar)}</b></div></div></div>`;
   let mid='';
