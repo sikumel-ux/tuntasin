@@ -86,7 +86,7 @@ function toast(msg,type='info',ms=2800){
   const el=document.createElement('div');
   el.className=`t-item ${cls}`;
   el.style.setProperty('--dur',ms+'ms');
-  el.innerHTML=`<div class="t-ico"><i class="fa-solid ${ico}"></i></div><div class="flex-1 leading-snug pr-1">${esc(msg)}</div><button type="button" class="text-white/75 hover:text-white text-xs px-1" aria-label="Tutup" onclick="dismissToast(this.parentElement)"><i class="fa-solid fa-xmark"></i></button><div class="t-bar"></div>`;
+  el.innerHTML=`<div class="t-ico"><i class="fa-solid ${ico}"></i></div><div class="flex-1 leading-snug pr-1">${esc(msg)}</div><button type="button" class="opacity-75 hover:opacity-100 text-xs px-1" aria-label="Tutup" onclick="dismissToast(this.parentElement)"><i class="fa-solid fa-xmark"></i></button><div class="t-bar"></div>`;
   while(box.children.length>=3)box.firstElementChild.remove();
   box.appendChild(el);
   el._tm=setTimeout(()=>dismissToast(el),ms);
@@ -118,7 +118,7 @@ function confirmM({title='Konfirmasi',text='',okText='Ya, lanjutkan',cancelText=
   });
 }
 
-function modal(h){$('#modal').innerHTML=`<div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeM()"><div class="bg-white w-full max-w-md max-h-[92vh] overflow-auto rounded-t-[2rem] sm:rounded-[2rem] p-5 fade"><div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>${h}</div></div>`}
+function modal(h){$('#modal').innerHTML=`<div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center" onclick="if(event.target===this){closeM();if(S&&D)render()}"><div class="bg-white w-full max-w-md max-h-[92vh] overflow-auto rounded-t-[2rem] sm:rounded-[2rem] p-5 fade"><div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>${h}</div></div>`}
 function closeM(){$('#modal').innerHTML=''}
 function busy(b,on){if(!b)return;b.disabled=on;b.dataset.t=b.dataset.t||b.innerHTML;b.innerHTML=on?'<i class="fa-solid fa-circle-notch fa-spin"></i> Memproses…':b.dataset.t}
 async function load(){D=await api('boot')}
@@ -129,6 +129,21 @@ function headerLogoSrc(){
 }
 
 /* notif */
+function notifKey(n){
+  return `${D.role}|${n.title}|${n.desc}`;
+}
+function readNotifSet(){
+  try{
+    const k=`tuntas_notif_read_${D.role}_${S&&S.u||''}`;
+    return new Set(JSON.parse(localStorage.getItem(k)||'[]'));
+  }catch(_){return new Set()}
+}
+function saveReadNotifSet(set){
+  try{
+    const k=`tuntas_notif_read_${D.role}_${S&&S.u||''}`;
+    localStorage.setItem(k,JSON.stringify([...set]));
+  }catch(_){}
+}
 function getNotifs(){
   if(!D)return[];
   const list=[];
@@ -145,13 +160,25 @@ function getNotifs(){
     const br=[...(D.berita||[])].reverse().slice(0,3);
     br.forEach(b=>list.push({ico:'fa-bullhorn',cls:'bg-amber-50 text-amber-600',title:b.Judul,desc:fd(b.Tanggal),act:`closeM();go('berita')`}));
   }
-  return list;
+  const seen=readNotifSet();
+  return list.map(n=>Object.assign(n,{unread:!seen.has(notifKey(n))}));
+}
+function markAllNotifsRead(){
+  const L=getNotifs();
+  const seen=readNotifSet();
+  L.forEach(n=>seen.add(notifKey(n)));
+  saveReadNotifSet(seen);
+  render();
 }
 function openNotif(){
   const L=getNotifs();
-  modal(`<div class="flex items-center justify-between mb-3"><h3 class="font-bold text-base"><i class="fa-solid fa-bell text-teal-700 mr-1.5"></i> Notifikasi</h3><button class="text-xs text-slate-400" onclick="closeM()"><i class="fa-solid fa-xmark text-base"></i></button></div>
-  ${L.length?`<div class="divide-y divide-slate-100">${L.map(n=>`<div class="flex items-center gap-3 py-3 cursor-pointer" onclick="${n.act}"><div class="ico ${n.cls} !w-10 !h-10 !rounded-xl text-sm"><i class="fa-solid ${n.ico}"></i></div><div class="flex-1 min-w-0"><b class="text-[13px] block truncate">${esc(n.title)}</b><small class="text-slate-400 text-[11px] block truncate">${esc(n.desc)}</small></div><i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i></div>`).join('')}</div>`:`<div class="text-center py-8 text-slate-400 text-xs"><i class="fa-regular fa-bell-slash text-2xl block mb-2"></i>Belum ada notifikasi baru</div>`}
-  <button class="btn gray mt-4" onclick="closeM()">Tutup</button>`);
+  const seen=readNotifSet();
+  L.forEach(n=>seen.add(notifKey(n)));
+  saveReadNotifSet(seen);
+  modal(`<div class="flex items-center justify-between mb-3"><h3 class="font-bold text-base"><i class="fa-solid fa-bell text-amber-500 mr-1.5"></i> Notifikasi</h3><button class="text-xs text-slate-400" onclick="closeM();render()"><i class="fa-solid fa-xmark text-base"></i></button></div>
+  ${L.length?`<div class="divide-y divide-slate-100">${L.map(n=>`<div class="flex items-center gap-3 py-3 cursor-pointer" onclick="${n.act}"><div class="ico ${n.cls} !w-10 !h-10 !rounded-xl text-sm"><i class="fa-solid ${n.ico}"></i></div><div class="flex-1 min-w-0"><b class="text-[13px] block truncate">${esc(n.title)}</b><small class="text-slate-400 text-[11px] block truncate">${esc(n.desc)}</small></div><span class="w-2 h-2 rounded-full ${n.unread?'bg-amber-400':'bg-slate-200'}"></span></div>`).join('')}</div>`:`<div class="text-center py-8 text-slate-400 text-xs"><i class="fa-regular fa-bell-slash text-2xl block mb-2"></i>Belum ada notifikasi baru</div>`}
+  <div class="grid grid-cols-2 gap-2 mt-4"><button class="btn out !py-2.5" onclick="markAllNotifsRead();openNotif()">Tandai dibaca</button><button class="btn gray !py-2.5" onclick="closeM();render()">Tutup</button></div>`);
+  render();
 }
 
 /* login */
@@ -221,7 +248,7 @@ function render(){
               :[['home','fa-house','Home'],['riwayat','fa-receipt','Riwayat'],['berita','fa-bullhorn','Berita'],['akun','fa-user','Profil']];
   const v={home:vHome,bayar:()=>pid?vPay():vBayar(),kas:vKas,warga:vWarga,riwayat:vRiwayat,berita:vBerita,akun:vAkun}[tab]();
   const hdrSrc=headerLogoSrc();
-  const nCount=getNotifs().length;
+  const nCount=getNotifs().filter(n=>n.unread).length;
   $('#app').innerHTML=`<header class="w-full max-w-md mx-auto px-4 pb-2 flex items-center gap-2.5 shrink-0" style="padding-top:calc(1.1rem + env(safe-area-inset-top))">
   <div class="hdr-logo-box">
     <img src="${esc(hdrSrc)}" alt="Logo" class="hdr-logo">
