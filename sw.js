@@ -1,8 +1,9 @@
-const CACHE_NAME = 'tuntas-pwa-v2';
+const CACHE_NAME = 'tuntas-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './style.css'
   './tuntas-180.png',
   './tuntas-192.png',
   './tuntas-512.png',
