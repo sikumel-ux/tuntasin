@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="./stylex.css">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <div id="app"></div><div id="modal"></div><div id="toast"></div>
@@ -31,9 +31,11 @@ const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>'Rp '+Math.round(+n||0).toLocaleString('id-ID');
 const BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const BS=['Jan','Feb','Maret','April','Mei','Juni','Juli','Agus','Sep','Okt','Nov','Des'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const fd=s=>{if(!s)return'-';const[y,m,d]=s.split('-');return+d+' '+BL[m-1].slice(0,3)+' '+y};
 const plabel=k=>k.length===7?BL[+k.slice(5)-1]+' '+k.slice(0,4):fd(k);
+const pshort=k=>k.length===7?BS[+k.slice(5)-1]+' '+k.slice(0,4):fd(k);
 let S=null,D=null,tab='home',pid=null,sel=new Set(),kj='masuk',deferredPrompt=null;
 const TP=t=>t==='Pon'?'Pon':'Anggota';let wf='semua';
 try{S=JSON.parse(localStorage.getItem('tuntas')||'null')}catch(e){}
@@ -229,11 +231,12 @@ const av=(n,c)=>`<div class="ico ${c||'bg-teal-50 text-teal-700'} font-bold">${e
 
 /* kuitansi */
 function renderKwHtml(r){
-  const wa='https://wa.me/?text='+encodeURIComponent(`Kuitansi ${r.no}\n${D.set.nama_rt}\n${r.nama}\n${r.per.map(plabel).join(', ')}\n${rp(r.total)} - LUNAS\nTerima kasih telah membayar.`);
+  const perText=r.per.map(pshort).join(', ');
+  const wa='https://wa.me/?text='+encodeURIComponent(`Kuitansi ${r.no}\n${D.set.nama_rt}\n${r.nama}\n${perText}\n${rp(r.total)} - LUNAS\nTerima kasih telah membayar.`);
   const rows=[
     ['Tanggal bayar',fd(r.tgl)],
     ['Diterima dari',r.nama],
-    [r.tipe==='Pon'?'Tanggal bakar sampah':'Iuran bulan',r.per.map(plabel).join(', ')],
+    [r.tipe==='Pon'?'Tanggal bakar sampah':'Iuran bulan',perText],
     ['Metode',r.metode]
   ];
   return `<div id="kw" class="kw-wrap">
@@ -252,7 +255,7 @@ function renderKwHtml(r){
     <p class="text-center text-[11px] text-slate-400 mt-4 tracking-widest">KUITANSI PEMBAYARAN</p>
     <p class="text-center font-bold">${esc(r.no)}</p>
     <div class="kw-detail">
-      ${rows.map(x=>`<div class="kw-item"><span class="kw-lbl">${x[0]}</span><span class="kw-val">${esc(x[1])}</span></div>`).join('')}
+      ${rows.map(x=>`<div class="kw-item"><span class="kw-lbl">${x[0]}</span><span class="kw-val" title="${esc(x[1])}">${esc(x[1])}</span></div>`).join('')}
     </div>
     <div class="mt-4 rounded-2xl text-white text-center p-4 bg-gradient-to-br from-teal-700 to-teal-400 shadow-sm">
       <small class="opacity-80">Total dibayar</small>
