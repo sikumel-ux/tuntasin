@@ -317,7 +317,23 @@ async function refresh(){try{await load();render();toast('Data diperbarui','succ
 
 /* home */
 function vHome(){
-  const adm=D.role==='admin',ks=[...D.kas].sort((a,b)=>b.Tanggal.localeCompare(a.Tanggal)).slice(0,30);
+  const adm=D.role==='admin';
+  const kasUmum=(D.kas||[]).map(k=>({
+    Tanggal:String(k.Tanggal||''),
+    Jenis:k.Jenis,
+    Keterangan:k.Keterangan,
+    Nominal:+k.Nominal||0,
+    _src:'kas'
+  }));
+  const kasIuran=kwList(D.iuran||[]).map(x=>({
+    Tanggal:String(x.tgl||''),
+    Jenis:'masuk',
+    Keterangan:`Iuran ${x.nama} · ${x.per.map(plabel).join(', ')} (${x.no})`,
+    Nominal:+x.total||0,
+    _src:'iuran',
+    _no:x.no
+  }));
+  const ks=[...kasUmum,...kasIuran].sort((a,b)=>b.Tanggal.localeCompare(a.Tanggal)).slice(0,30);
   const hero=`<div class="card hero fade"><p class="text-[11px] font-medium opacity-90"><i class="fa-solid fa-wallet mr-1"></i> Saldo Saat Ini</p><h2 class="text-[2rem] font-extrabold tracking-tight mt-1">${rp(D.saldo)}</h2>
   <div class="grid grid-cols-2 gap-2 mt-4"><div class="rounded-2xl bg-white/15 p-3"><p class="text-[10px] opacity-80"><i class="fa-solid fa-arrow-down mr-1"></i> Pemasukan</p><b class="text-sm">${rp(D.masuk)}</b></div>
   <div class="rounded-2xl bg-white/15 p-3"><p class="text-[10px] opacity-80"><i class="fa-solid fa-arrow-up mr-1"></i> Pengeluaran</p><b class="text-sm">${rp(D.keluar)}</b></div></div></div>`;
@@ -332,7 +348,7 @@ function vHome(){
     mid=`<div class="card fade"><div class="flex items-center gap-3">${D.foto?`<img src="${D.foto}" class="w-12 h-12 rounded-2xl object-cover">`:av(m.Nama)}<div class="flex-1 min-w-0"><b class="block truncate">Halo, ${esc(m.Nama.split(' ')[0])}</b><small class="text-slate-400 text-[11px]">${esc(s.last||'Belum ada pembayaran')}</small></div><span class="bd ${m.Tipe==='Pon'?'bg-sky-50 text-sky-700':'bg-teal-50 text-teal-700'}">${TP(m.Tipe)}</span></div>
     ${m.Tipe==='Pon'?'<div class="bn green"><i class="fa-solid fa-fire-flame-curved"></i><div><b>Anggota Pon</b><p>Bayar hanya saat bakar sampah. Tidak bakar, tidak bayar.</p></div></div>':banner(s)}</div>`;
   }
-  return hero+mid+`<div class="sec"><i class="fa-solid fa-chart-line"></i> Aliran kas transparansi</div><div class="card fade !py-2">${ks.length?ks.map(k=>`<div class="row"><div class="ico ${k.Jenis==='masuk'?'bg-emerald-50 text-emerald-600':'bg-rose-50 text-rose-600'}"><i class="fa-solid fa-arrow-${k.Jenis==='masuk'?'down':'up'}"></i></div><div class="flex-1 min-w-0"><b class="text-[13px] block truncate">${esc(k.Keterangan)}</b><small class="text-slate-400 text-[11px]">${fd(k.Tanggal)}</small></div><b class="text-[13px] ${k.Jenis==='masuk'?'text-emerald-600':'text-rose-600'}">${k.Jenis==='masuk'?'+':'−'} ${rp(k.Nominal)}</b></div>`).join(''):'<p class="text-center text-xs text-slate-400 py-4">Belum ada catatan kas</p>'}</div>`}
+  return hero+mid+`<div class="sec"><i class="fa-solid fa-chart-line"></i> Aliran kas transparansi</div><div class="card fade !py-2">${ks.length?ks.map(k=>`<div class="row ${k._src==='iuran'?'cursor-pointer':''}" ${k._src==='iuran'?`onclick="showKw('${esc(k._no)}')"`:''}><div class="ico ${k.Jenis==='masuk'?'bg-emerald-50 text-emerald-600':'bg-rose-50 text-rose-600'}"><i class="fa-solid fa-arrow-${k.Jenis==='masuk'?'down':'up'}"></i></div><div class="flex-1 min-w-0"><b class="text-[13px] block truncate">${esc(k.Keterangan)}</b><small class="text-slate-400 text-[11px]">${fd(k.Tanggal)}</small></div><b class="text-[13px] ${k.Jenis==='masuk'?'text-emerald-600':'text-rose-600'}">${k.Jenis==='masuk'?'+':'−'} ${rp(k.Nominal)}</b></div>`).join(''):'<p class="text-center text-xs text-slate-400 py-4">Belum ada catatan kas</p>'}</div>`}
 
 function vRiwayat(){const r=kwList(D.iuran);
   return `<div class="sec"><i class="fa-solid fa-receipt"></i> Riwayat iuran sampah</div>`+(r.length?r.map(x=>`<div class="card fade !p-4" onclick="showKw('${x.no}')"><div class="flex items-center gap-3"><div class="ico bg-teal-50 text-teal-700"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="flex-1 min-w-0"><b class="text-[13px] block">${esc(x.per.map(plabel).join(', '))}</b><small class="text-slate-400 text-[11px]">${fd(x.tgl)} · ${esc(x.metode)} · ${esc(x.no)}</small></div><b class="text-sm">${rp(x.total)}</b></div>
