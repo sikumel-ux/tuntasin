@@ -42,13 +42,16 @@ body{font-family:'Poppins',sans-serif;background:#f3f8f8;color:#0f2a28}
 .hdr-logo{height:38px;width:auto;max-width:190px;object-fit:contain;object-position:left center;display:block}
 .hdr-logo-box{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden}
 .bell-btn{position:relative}
-.bell-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e11d48;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;border:2px solid #f3f8f8;line-height:1}
+.bell-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#f59e0b;color:#0f2a28;font-size:10px;font-weight:800;display:grid;place-items:center;border:2px solid #f3f8f8;line-height:1}
 
 /* toast */
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(92vw,420px);z-index:120;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .t-item{pointer-events:auto;position:relative;overflow:hidden;display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:1.15rem;color:#fff;font-size:12px;font-weight:500;box-shadow:0 16px 34px -12px rgba(15,23,42,.45);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);animation:tIn .28s cubic-bezier(.2,.9,.3,1) both}
 .t-item.out{animation:tOut .22s ease forwards}
-.t-info{background:rgba(15,42,40,.94)}.t-success{background:rgba(4,120,87,.95)}.t-warn{background:rgba(180,83,9,.95)}.t-error{background:rgba(190,18,60,.95)}
+.t-info{background:rgba(15,42,40,.94)}.t-success{background:rgba(4,120,87,.95)}.t-error{background:rgba(190,18,60,.95)}
+.t-warn{background:rgba(245,158,11,.96);color:#0f2a28;border-color:rgba(15,42,40,.14)}
+.t-warn .t-ico{background:rgba(15,42,40,.12);color:#0f2a28}
+.t-warn .t-bar{background:rgba(15,42,40,.45)}
 .t-ico{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.16);flex:none;font-size:12px;margin-top:1px}
 .t-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:rgba(255,255,255,.55);transform-origin:left;animation:tBar var(--dur,2800ms) linear forwards}
 @keyframes tIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
