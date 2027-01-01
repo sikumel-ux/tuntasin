@@ -1,8 +1,12 @@
-const CACHE_NAME = 'tuntas-pwa-v1';
+const CACHE_NAME = 'tuntas-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './tuntas-180.png',
+  './tuntas-192.png',
+  './tuntas-512.png',
+  './TUNTAS-transparan.png'
 ];
 
 self.addEventListener('install', event => {
@@ -21,7 +25,6 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Strategi Network First: data selalu fresh, fallback ke cache kalau offline
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
